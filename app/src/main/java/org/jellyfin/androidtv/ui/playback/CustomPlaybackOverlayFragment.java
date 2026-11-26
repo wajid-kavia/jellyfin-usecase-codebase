@@ -60,6 +60,8 @@ import org.jellyfin.androidtv.ui.livetv.TvManager;
 import org.jellyfin.androidtv.ui.navigation.Destinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.playback.overlay.LeanbackOverlayFragment;
+import org.jellyfin.androidtv.ui.playback.stats.PlaybackStatsController;
+import org.jellyfin.androidtv.ui.playback.stats.PlaybackStatsControllerFactory;
 import org.jellyfin.androidtv.ui.presentation.CardPresenter;
 import org.jellyfin.androidtv.ui.presentation.ChannelCardPresenter;
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter;
@@ -126,6 +128,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private boolean navigating = false;
 
     protected LeanbackOverlayFragment leanbackOverlayFragment;
+    private PlaybackStatsController playbackStatsController;
 
     private final Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
     private final Lazy<MediaManager> mediaManager = inject(MediaManager.class);
@@ -222,6 +225,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         if (playbackController != null) {
             playbackController.init(new VideoManager(requireActivity(), view, helper), this);
+
+            playbackStatsController = PlaybackStatsControllerFactory.createPlaybackStatsController(this, playbackController);
+            binding.playbackStatsOverlay.setController(playbackStatsController);
         }
     }
 
@@ -229,6 +235,10 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     public void onDestroyView() {
         super.onDestroyView();
 
+        if (playbackStatsController != null) {
+            playbackStatsController.release();
+            playbackStatsController = null;
+        }
         binding = null;
         // To fix race condition in hide timer
         mIsVisible = false;
@@ -301,6 +311,11 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         // Set initial skip overlay state
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
+
+        // Show the stats overlay right away when the user enabled it for every video
+        if (playbackStatsController != null) {
+            PlaybackStatsControllerFactory.applyInitialPlaybackStatsVisibility(this, playbackStatsController);
+        }
     }
 
     @Override
@@ -475,6 +490,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         @Override
         public boolean onKey(View v, int keyCode, KeyEvent event) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                // The INFO key only toggles the stats panel and leaves the player controls untouched
+                if (keyCode == KeyEvent.KEYCODE_INFO) {
+                    if (event.getRepeatCount() == 0) togglePlaybackStats();
+                    return true;
+                }
+
                 if (!mGuideVisible)
                     leanbackOverlayFragment.setShouldShowOverlay(true);
                 else {
@@ -701,6 +722,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         if (leanbackOverlayFragment != null)
             leanbackOverlayFragment.setOnKeyInterceptListener(null);
+
+        // Stop any background stats sampling
+        if (playbackStatsController != null) playbackStatsController.release();
 
         // end playback from here if this fragment belongs to the current session.
         // if it doesn't, playback has already been stopped elsewhere, and the references to this have been replaced
@@ -1275,6 +1299,13 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     public void clearSkipOverlay() {
         binding.skipOverlay.setTargetPositionMs(null);
+    }
+
+    /**
+     * Toggles the playback stats overlay (INFO key and options-row action).
+     */
+    public void togglePlaybackStats() {
+        if (playbackStatsController != null) playbackStatsController.toggle();
     }
 
     private void prepareChapterAdapter() {

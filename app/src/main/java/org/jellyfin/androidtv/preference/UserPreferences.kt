@@ -317,6 +317,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Integrate with androidx.tvprovider for the Android TV home screen.
 		 */
 		var tvProviderEnabled = booleanPreference("tv_provider_enabled", true)
+
+		/**
+		 * Show the playback stats overlay automatically when video playback starts.
+		 */
+		var playbackStatsOverlayEnabled = booleanPreference("playback_stats_overlay_enabled", false)
 	}
 
 	init {

@@ -19,6 +19,7 @@ import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.LocalShapes
 import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
 import org.jellyfin.androidtv.ui.navigation.LocalRouter
@@ -118,6 +119,18 @@ fun SettingsPlaybackScreen() {
 				headingContent = { Text(stringResource(R.string.pref_playback_media_segments)) },
 				onClick = { router.push(Routes.PLAYBACK_MEDIA_SEGMENTS) },
 				modifier = Modifier.focusKey(Routes.PLAYBACK_MEDIA_SEGMENTS)
+			)
+		}
+
+		item {
+			var statsOverlayEnabled by rememberPreference(userPreferences, UserPreferences.playbackStatsOverlayEnabled)
+			ListButton(
+				leadingContent = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+				headingContent = { Text(stringResource(R.string.pref_playback_stats_overlay)) },
+				captionContent = { Text(stringResource(R.string.pref_playback_stats_overlay_description)) },
+				trailingContent = { Checkbox(checked = statsOverlayEnabled) },
+				onClick = { statsOverlayEnabled = !statsOverlayEnabled },
+				modifier = Modifier.focusKey("playback_stats_overlay")
 			)
 		}
 
