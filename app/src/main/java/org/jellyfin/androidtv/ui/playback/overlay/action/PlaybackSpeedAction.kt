@@ -54,7 +54,7 @@ class PlaybackSpeedAction(
 	) = PopupMenu(context, view, Gravity.END).apply {
 		speeds.forEachIndexed { i, selected ->
 			// Since this is purely numeric data, coerce to en_us to keep the linter happy
-			menu.add(0, i, i, String.format(Locale.US, "%.2fx", selected.speed))
+			menu.add(0, selected.menuId, i, String.format(Locale.US, "%.2fx", selected.speed))
 		}
 
 		menu.setGroupCheckable(0, true, true)
